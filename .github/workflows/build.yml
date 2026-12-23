@@ -1,0 +1,28 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build image
+        run: docker build --progress=plain -t silabs-zephyr-build-image:ci .
+      # The HAL is fetched into containers on this runner and discarded with it.
+      # Never add a cache, artifact or push step for it here.
+      - name: Smoke test
+        run: tests/smoke.sh silabs-zephyr-build-image:ci

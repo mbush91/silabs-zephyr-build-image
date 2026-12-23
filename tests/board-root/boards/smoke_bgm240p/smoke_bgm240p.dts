@@ -1,0 +1,120 @@
+/*
+ * Compile-only board used by the smoke test. Derived from the upstream
+ * silabs/radio_boards/xg24 definitions; it does not describe real hardware.
+ *
+ * Copyright (c) 2025 Silicon Laboratories Inc.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+#include <silabs/xg24/bgm240pa32vna.dtsi>
+#include <zephyr/dt-bindings/pinctrl/silabs/xg24-pinctrl.h>
+
+/ {
+	model = "Generic BGM240PA32VNA";
+	compatible = "others,smoke-bgm240p";
+
+	chosen {
+		zephyr,bt-hci = &bt_hci_silabs;
+		zephyr,code-partition = &slot0_partition;
+		zephyr,console = &usart0;
+		zephyr,flash = &flash0;
+		zephyr,sram = &sram0;
+	};
+};
+
+&pinctrl {
+	usart0_default: usart0_default {
+		group0 {
+			pins = <USART0_TX_PA5>;
+			drive-push-pull;
+			output-high;
+		};
+
+		group1 {
+			pins = <USART0_RX_PA6>;
+			input-enable;
+			silabs,input-filter;
+		};
+	};
+};
+
+&cpu0 {
+	clock-frequency = <78000000>;
+};
+
+&lfxo {
+	ctune = <44>;
+	precision = <50>;
+	status = "okay";
+};
+
+&hfrcodpll {
+	clock-frequency = <DT_FREQ_M(78)>;
+	clocks = <&hfxo>;
+	dpll-autorecover;
+	dpll-edge = "fall";
+	dpll-lock = "phase";
+	dpll-m = <1919>;
+	dpll-n = <3839>;
+};
+
+&em23grpaclk {
+	clocks = <&lfxo>;
+};
+
+&em4grpaclk {
+	clocks = <&lfxo>;
+};
+
+&sysrtcclk {
+	clocks = <&lfxo>;
+};
+
+&usart0 {
+	current-speed = <115200>;
+	pinctrl-0 = <&usart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+&sysrtc0 {
+	status = "okay";
+};
+
+&se {
+	status = "okay";
+};
+
+&bt_hci_silabs {
+	status = "okay";
+};
+
+&flash0 {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			reg = <0x0 DT_SIZE_K(48)>;
+			label = "mcuboot";
+			read-only;
+		};
+
+		slot0_partition: partition@c000 {
+			reg = <0x0000c000 DT_SIZE_K(728)>;
+			label = "image-0";
+		};
+
+		slot1_partition: partition@c2000 {
+			reg = <0x000c2000 DT_SIZE_K(728)>;
+			label = "image-1";
+		};
+
+		storage_partition: partition@178000 {
+			reg = <0x00178000 DT_SIZE_K(32)>;
+			label = "storage";
+		};
+	};
+};

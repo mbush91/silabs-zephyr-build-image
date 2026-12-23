@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: Apache-2.0
+config BOARD_SMOKE_BGM240P
+	select SOC_BGM240PA32VNA

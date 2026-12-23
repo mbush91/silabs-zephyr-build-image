@@ -1,0 +1,3 @@
+078b910464e42fe7e8f8f597de6e339dffa6745210f6f24092d22008074f253f hal_silabs.tar.gz silabs https://codeload.github.com/siliconlabssoftware/hal_silabs/tar.gz/8a4c8d3572731757a0a8d9c66cda27bb9343b588
+851dd3e540d4addb37786fc967e14af8af1d3d864e79752e296240548c3f01fd zephyr-hal-silabs-extra.tar.gz silabs_extra https://codeload.github.com/siliconlabssoftware/zephyr-hal-silabs-extra/tar.gz/04ea2a26baf2d0a768ce5c8970a754bbdd71e9b1
+970582a48fa366a2f5eab5d38db8f4c4ef504e945eada3543d9650aa0d80cb39 libbgcommon.a silabs/zephyr/blobs/simplicity_sdk/protocol/bluetooth/bgcommon/lib/build/gcc/cortex-m33/bgcommon/release/libbgcommon.a https://artifacts.silabs.net/artifactory/gsdk/objects/97/05/970582a48fa366a2f5eab5d38db8f4c4ef504e945eada3543d9650aa0d80cb39
