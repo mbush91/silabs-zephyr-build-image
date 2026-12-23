@@ -17,7 +17,7 @@ them from upstream when you build.
 
 ```sh
 docker run --rm -it -v "$PWD:/work" -v silabs-hal:/opt/zephyrproject/modules/hal/.cache \
-  mbush91/silabs-zephyr-build-image bash
+  mbush91/silabs-zephyr-build-image:zephyr-4.3.0-1 bash
 
 fetch-silabs-hal
 cd /work
@@ -56,6 +56,8 @@ jobs:
     container: mbush91/silabs-zephyr-build-image@sha256:<digest>
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/cache@v6
         with:
           path: /opt/zephyrproject/modules/hal/.cache
@@ -70,6 +72,8 @@ jobs:
 
 Use this only in a private repository. Actions caches of a public repository can
 be read by anyone who can open a pull request, which would redistribute the HAL.
+Let only trusted workflows and users write to the cache, even though the helper
+verifies every file it uses.
 
 ## Licensing
 
