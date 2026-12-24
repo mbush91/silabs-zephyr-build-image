@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+board:
+  name: smoke_bgm240p
+  full_name: Generic BGM240PA32VNA (compile test only)
+  vendor: others
+  socs:
+    - name: bgm240pa32vna

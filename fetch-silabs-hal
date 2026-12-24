@@ -1,0 +1,115 @@
+#!/usr/local/bin/python3 -I
+"""Install the Silicon Labs HAL content that this image cannot redistribute.
+
+Each file listed in runtime-downloads.txt is taken from the cache, or downloaded
+from upstream, and checked against the SHA-256 baked into the image before use.
+The module directories are always recreated from those verified bytes, so nothing
+else that a restored cache may contain is ever read.
+"""
+
+import argparse
+import hashlib
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+import yaml
+
+HAL = Path("/opt/zephyrproject/modules/hal")
+PINS = Path("/opt/silabs-blobs")
+CACHE = HAL / ".cache"
+
+
+def get(sha256, url, name, offline):
+    """Return the verified bytes of one pinned file."""
+    cached = CACHE / name
+    if cached.is_file():
+        data = cached.read_bytes()
+        if hashlib.sha256(data).hexdigest() == sha256:
+            print(f"cached      {name}")
+            return data
+        print(f"corrupt     {name}")
+    if offline:
+        sys.exit(f"error: no valid cached copy of {name}")
+
+    print(f"downloading {url}", flush=True)
+    curl = ["curl", "-q", "-fsSL", "--proto", "=https", "--retry", "3", "--max-time", "300", url]
+    result = subprocess.run(curl, stdout=subprocess.PIPE)
+    if result.returncode:
+        sys.exit(f"error: download of {url} failed")
+    data = result.stdout
+    actual = hashlib.sha256(data).hexdigest()
+    if actual != sha256:
+        sys.exit(f"error: SHA-256 of {url} is {actual}, expected {sha256}")
+
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=CACHE, delete=False) as tmp:
+        tmp.write(data)
+    os.chmod(tmp.name, 0o644)
+    os.replace(tmp.name, cached)
+    return data
+
+
+def strip_root(member, dest):
+    """Drop the archive's top-level directory and apply tarfile's safety checks."""
+    name = member.name.partition("/")[2]
+    return tarfile.data_filter(member.replace(name=name), dest) if name else None
+
+
+def extract(data, dest):
+    dest.mkdir(exist_ok=True)
+    # Empty the directory rather than replace it; its parent may be read-only.
+    for entry in dest.iterdir():
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+    with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+        archive.extractall(dest, filter=strip_root)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Install the pinned Silicon Labs HAL modules and xG24 blobs.",
+        epilog=f"Cache directory: {CACHE}",
+    )
+    parser.add_argument("--offline", action="store_true", help="use only cached files")
+    args = parser.parse_args()
+
+    print(
+        "Silicon Labs licenses these files to you, mainly under its Master Software License\n"
+        "Agreement: https://www.silabs.com/about-us/legal/master-software-license-agreement\n"
+        "Do not publish images or caches that contain them."
+    )
+
+    pins = [line.split() for line in (PINS / "runtime-downloads.txt").read_text().splitlines()]
+    files = [(dest, get(sha, url, name, args.offline)) for sha, name, dest, url in pins]
+
+    # Archives come first in the pin file; blobs go inside the extracted tree.
+    for dest, data in files:
+        target = HAL / dest
+        if target.suffix == ".a":
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        else:
+            extract(data, target)
+
+    blobs = HAL / "silabs/zephyr/blobs"
+    shutil.copytree(PINS / "simplicity_sdk", blobs / "simplicity_sdk", dirs_exist_ok=True)
+
+    # Zephyr's Bluetooth build insists that every blob listed by the module exists.
+    # List only the installed ones; Zephyr still verifies their upstream SHA-256.
+    module_file = HAL / "silabs/zephyr/module.yml"
+    module = yaml.safe_load(module_file.read_text())
+    module["blobs"] = [blob for blob in module["blobs"] if (blobs / blob["path"]).is_file()]
+    module_file.write_text(yaml.safe_dump(module, sort_keys=False))
+    print(f"installed   {HAL}/silabs and {HAL}/silabs_extra")
+
+
+if __name__ == "__main__":
+    main()
